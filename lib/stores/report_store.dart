@@ -65,6 +65,11 @@ abstract class _ReportStore with Store {
       return;
     }
 
+    if (_pinStore.isBlocked) {
+      errorMessage = 'Too many PIN attempts. Please try again later.';
+      return;
+    }
+
     isSubmitting = true;
     errorMessage = null;
 
@@ -73,7 +78,9 @@ abstract class _ReportStore with Store {
       _pinStore.clearPin();
 
       if (!pinVerified) {
-        isSubmitting = false;
+        if (_pinStore.isBlocked) {
+          errorMessage = 'Too many PIN attempts. Please try again later.';
+        }
         return;
       }
 

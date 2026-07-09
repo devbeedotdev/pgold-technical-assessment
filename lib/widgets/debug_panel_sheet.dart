@@ -8,6 +8,7 @@ Future<void> showDebugPanel(
   BuildContext context, {
   required VoidCallback onChanged,
   VoidCallback? onDashboardErrorEnabled,
+  Future<void> Function()? onClearStorage,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -15,6 +16,7 @@ Future<void> showDebugPanel(
     builder: (context) => _DebugPanelSheet(
       onChanged: onChanged,
       onDashboardErrorEnabled: onDashboardErrorEnabled,
+      onClearStorage: onClearStorage,
     ),
   );
 }
@@ -22,10 +24,12 @@ Future<void> showDebugPanel(
 class _DebugPanelSheet extends StatefulWidget {
   final VoidCallback onChanged;
   final VoidCallback? onDashboardErrorEnabled;
+  final Future<void> Function()? onClearStorage;
 
   const _DebugPanelSheet({
     required this.onChanged,
     this.onDashboardErrorEnabled,
+    this.onClearStorage,
   });
 
   @override
@@ -33,12 +37,61 @@ class _DebugPanelSheet extends StatefulWidget {
 }
 
 class _DebugPanelSheetState extends State<_DebugPanelSheet> {
+  bool _isClearing = false;
+
   void _updateFlag(void Function() update, {bool reloadDashboard = false}) {
     setState(update);
     widget.onChanged();
 
     if (reloadDashboard && DebugConfig.forceDashboardError) {
       widget.onDashboardErrorEnabled?.call();
+    }
+  }
+
+  Future<void> _confirmClearStorage() async {
+    if (_isClearing || widget.onClearStorage == null) {
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Clear local storage?'),
+        content: const Text(
+          'This resets saved transactions, report flags, PIN attempts, and debug '
+          'failure toggles — the same as a fresh install.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    setState(() => _isClearing = true);
+
+    try {
+      await widget.onClearStorage!();
+      if (!mounted) {
+        return;
+      }
+
+      widget.onChanged();
+      Navigator.of(context).pop();
+    } finally {
+      if (mounted) {
+        setState(() => _isClearing = false);
+      }
     }
   }
 
@@ -90,14 +143,29 @@ class _DebugPanelSheetState extends State<_DebugPanelSheet> {
               },
             ),
             const SizedBox(height: AppSpacing.xs),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: DebugConfig.anyEnabled
-                    ? () => _updateFlag(DebugConfig.resetAll)
-                    : null,
-                child: const Text('Turn off all'),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _isClearing ? null : _confirmClearStorage,
+                    icon: _isClearing
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.delete_outline),
+                    label: const Text('Clear local storage'),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                TextButton(
+                  onPressed: DebugConfig.anyEnabled
+                      ? () => _updateFlag(DebugConfig.resetAll)
+                      : null,
+                  child: const Text('Turn off all'),
+                ),
+              ],
             ),
           ],
         ),

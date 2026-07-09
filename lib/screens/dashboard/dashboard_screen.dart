@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/locator.dart';
 import '../../core/services/debug_config.dart';
+import '../../core/services/local_storage_service.dart';
+import '../../core/services/wallet_service.dart';
 import '../../stores/dashboard_store.dart';
+import '../../stores/pin_store.dart';
+import '../../stores/report_store.dart';
 import '../../widgets/app_spacing.dart';
 import '../../widgets/app_text_styles.dart';
 import '../../widgets/debug_panel_sheet.dart';
@@ -58,7 +63,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context,
       onChanged: () => setState(() {}),
       onDashboardErrorEnabled: store.loadDashboard,
+      onClearStorage: _clearLocalStorage,
     );
+  }
+
+  Future<void> _clearLocalStorage() async {
+    await getIt<LocalStorageService>().clearAll();
+    await getIt<WalletService>().resetToSeed();
+    await getIt<PinStore>().resetToDefaults();
+    getIt<ReportStore>().reset();
+    DebugConfig.resetAll();
+    await store.loadDashboard();
   }
 
   @override

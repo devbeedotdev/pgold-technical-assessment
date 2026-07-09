@@ -97,6 +97,12 @@ class WalletService {
     await storage.saveReportCounter(_reportCounter);
   }
 
+  Future<void> resetToSeed() async {
+    _transactions = _seedTransactions();
+    _reportCounter = 0;
+    await _persist();
+  }
+
   Future<UserWallet> fetchDashboard() async {
     if (DebugConfig.forceDashboardError) {
       throw ServerException('Failed to load dashboard.');

@@ -14,8 +14,8 @@ Future<bool> showPinBottomSheet(BuildContext context) {
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    isDismissible: !store.isVerifying,
-    enableDrag: !store.isVerifying,
+    isDismissible: true,
+    enableDrag: true,
     backgroundColor: Colors.transparent,
     builder: (context) => _PinBottomSheetModal(
       store: store,
@@ -33,39 +33,56 @@ class _PinBottomSheetModal extends StatelessWidget {
     required this.pinService,
   });
 
+  void _close(BuildContext context, {required bool verified}) {
+    Navigator.of(context).pop(verified);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Observer(
       builder: (_) {
-        return SizedBox(
-          height: MediaQuery.sizeOf(context).height,
-          child: Stack(
-            children: [
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: Material(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(AppSpacing.sm),
-                  ),
-                  child: PinBottomSheet(
-                    store: store,
-                    pinService: pinService,
+        final canDismiss = !store.isVerifying;
+
+        return PopScope(
+          canPop: canDismiss,
+          child: SizedBox(
+            height: MediaQuery.sizeOf(context).height,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: GestureDetector(
+                    onTap: canDismiss ? () => _close(context, verified: false) : null,
+                    behavior: HitTestBehavior.opaque,
+                    child: const ColoredBox(color: Colors.transparent),
                   ),
                 ),
-              ),
-              if (store.isVerifying)
-                Positioned.fill(
-                  child: AbsorbPointer(
-                    child: ColoredBox(
-                      color: Colors.black.withValues(alpha: 0.45),
-                      child: const Center(
-                        child: CircularProgressIndicator(),
-                      ),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Material(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(AppSpacing.sm),
+                    ),
+                    child: PinBottomSheet(
+                      store: store,
+                      pinService: pinService,
+                      onClose: () => _close(context, verified: false),
                     ),
                   ),
                 ),
-            ],
+                if (store.isVerifying)
+                  Positioned.fill(
+                    child: AbsorbPointer(
+                      child: ColoredBox(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        child: const Center(
+                          child: CircularProgressIndicator(),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         );
       },
@@ -76,11 +93,13 @@ class _PinBottomSheetModal extends StatelessWidget {
 class PinBottomSheet extends StatefulWidget {
   final PinStore store;
   final PinService pinService;
+  final VoidCallback onClose;
 
   const PinBottomSheet({
     super.key,
     required this.store,
     required this.pinService,
+    required this.onClose,
   });
 
   @override
@@ -103,6 +122,11 @@ class _PinBottomSheetState extends State<PinBottomSheet> {
 
     if (isCorrect) {
       Navigator.of(context).pop(true);
+      return;
+    }
+
+    if (store.isBlocked) {
+      Navigator.of(context).pop(false);
     }
   }
 
@@ -130,14 +154,28 @@ class _PinBottomSheetState extends State<PinBottomSheet> {
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'Enter Transaction PIN',
-                  style: AppTextStyles.screenTitle(context),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Enter Transaction PIN',
+                        style: AppTextStyles.screenTitle(context),
+                      ),
+                    ),
+                    if (!store.isVerifying)
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: widget.onClose,
+                        icon: const Icon(Icons.close),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.md),
-                _PinDots(filledCount: store.enteredPin.length),
-                const SizedBox(height: AppSpacing.sm),
-                if (store.errorMessage != null)
+                if (!store.isBlocked) ...[
+                  _PinDots(filledCount: store.enteredPin.length),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+                if (store.errorMessage != null && !store.isBlocked)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: Text(
@@ -146,7 +184,7 @@ class _PinBottomSheetState extends State<PinBottomSheet> {
                       style: AppTextStyles.error(context),
                     ),
                   ),
-                if (store.isBlocked)
+                if (store.isBlocked) ...[
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       vertical: AppSpacing.md,
@@ -154,10 +192,17 @@ class _PinBottomSheetState extends State<PinBottomSheet> {
                     child: Text(
                       'Too many attempts. Please try again later.',
                       textAlign: TextAlign.center,
-                      style: AppTextStyles.bodySecondary(context),
+                      style: AppTextStyles.error(context),
                     ),
-                  )
-                else
+                  ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: widget.onClose,
+                      child: const Text('Close'),
+                    ),
+                  ),
+                ] else
                   _PinKeypad(
                     onDigitPressed: _onDigitPressed,
                     onBackspacePressed: _onBackspacePressed,

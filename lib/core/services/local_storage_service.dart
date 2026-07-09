@@ -45,4 +45,10 @@ class LocalStorageService {
   Future<void> savePinAttemptsRemaining(int value) async {
     await _prefs.setInt(_pinAttemptsKey, value);
   }
+
+  Future<void> clearAll() async {
+    await _prefs.remove(_transactionsKey);
+    await _prefs.remove(_reportCounterKey);
+    await _prefs.remove(_pinAttemptsKey);
+  }
 }

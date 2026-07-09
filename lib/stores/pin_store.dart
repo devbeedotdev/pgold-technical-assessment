@@ -33,6 +33,15 @@ abstract class _PinStore with Store {
   }
 
   @action
+  Future<void> resetToDefaults() async {
+    enteredPin = '';
+    attemptsRemaining = 3;
+    isVerifying = false;
+    errorMessage = null;
+    await _storage?.savePinAttemptsRemaining(3);
+  }
+
+  @action
   void addDigit(String digit) {
     if (isBlocked || enteredPin.length >= 4) {
       return;

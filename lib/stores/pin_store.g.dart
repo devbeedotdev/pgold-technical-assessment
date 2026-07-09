@@ -99,6 +99,16 @@ mixin _$PinStore on _PinStore, Store {
     return _$initAsyncAction.run(() => super.init(storage));
   }
 
+  late final _$resetToDefaultsAsyncAction = AsyncAction(
+    '_PinStore.resetToDefaults',
+    context: context,
+  );
+
+  @override
+  Future<void> resetToDefaults() {
+    return _$resetToDefaultsAsyncAction.run(() => super.resetToDefaults());
+  }
+
   late final _$verifyPinAsyncAction = AsyncAction(
     '_PinStore.verifyPin',
     context: context,
