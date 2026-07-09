@@ -8,16 +8,69 @@ import 'app_spacing.dart';
 import 'app_text_styles.dart';
 
 Future<bool> showPinBottomSheet(BuildContext context) {
+  final store = getIt<PinStore>();
+  final pinService = getIt<PinService>();
+
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    isDismissible: !getIt<PinStore>().isVerifying,
-    enableDrag: !getIt<PinStore>().isVerifying,
-    builder: (context) => PinBottomSheet(
-      store: getIt<PinStore>(),
-      pinService: getIt<PinService>(),
+    isDismissible: !store.isVerifying,
+    enableDrag: !store.isVerifying,
+    backgroundColor: Colors.transparent,
+    builder: (context) => _PinBottomSheetModal(
+      store: store,
+      pinService: pinService,
     ),
   ).then((value) => value ?? false);
+}
+
+class _PinBottomSheetModal extends StatelessWidget {
+  final PinStore store;
+  final PinService pinService;
+
+  const _PinBottomSheetModal({
+    required this.store,
+    required this.pinService,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Observer(
+      builder: (_) {
+        return SizedBox(
+          height: MediaQuery.sizeOf(context).height,
+          child: Stack(
+            children: [
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Material(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppSpacing.sm),
+                  ),
+                  child: PinBottomSheet(
+                    store: store,
+                    pinService: pinService,
+                  ),
+                ),
+              ),
+              if (store.isVerifying)
+                Positioned.fill(
+                  child: AbsorbPointer(
+                    child: ColoredBox(
+                      color: Colors.black.withValues(alpha: 0.45),
+                      child: const Center(
+                        child: CircularProgressIndicator(),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 class PinBottomSheet extends StatefulWidget {
@@ -74,55 +127,40 @@ class _PinBottomSheetState extends State<PinBottomSheet> {
         ),
         child: Observer(
           builder: (_) {
-            return Stack(
+            return Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Enter Transaction PIN',
-                      style: AppTextStyles.screenTitle(context),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _PinDots(filledCount: store.enteredPin.length),
-                    const SizedBox(height: AppSpacing.sm),
-                    if (store.errorMessage != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                        child: Text(
-                          store.errorMessage!,
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.error(context),
-                        ),
-                      ),
-                    if (store.isBlocked)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.md,
-                        ),
-                        child: Text(
-                          'Too many attempts. Please try again later.',
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.bodySecondary(context),
-                        ),
-                      )
-                    else
-                      _PinKeypad(
-                        onDigitPressed: _onDigitPressed,
-                        onBackspacePressed: _onBackspacePressed,
-                      ),
-                  ],
+                Text(
+                  'Enter Transaction PIN',
+                  style: AppTextStyles.screenTitle(context),
                 ),
-                if (store.isVerifying)
-                  Positioned.fill(
-                    child: AbsorbPointer(
-                      child: ColoredBox(
-                        color: Colors.black.withValues(alpha: 0.45),
-                        child: const Center(
-                          child: CircularProgressIndicator(),
-                        ),
-                      ),
+                const SizedBox(height: AppSpacing.md),
+                _PinDots(filledCount: store.enteredPin.length),
+                const SizedBox(height: AppSpacing.sm),
+                if (store.errorMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Text(
+                      store.errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.error(context),
                     ),
+                  ),
+                if (store.isBlocked)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.md,
+                    ),
+                    child: Text(
+                      'Too many attempts. Please try again later.',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.bodySecondary(context),
+                    ),
+                  )
+                else
+                  _PinKeypad(
+                    onDigitPressed: _onDigitPressed,
+                    onBackspacePressed: _onBackspacePressed,
                   ),
               ],
             );

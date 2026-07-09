@@ -134,7 +134,7 @@ class _ReportTransactionScreenState extends State<ReportTransactionScreen> {
                       border: const OutlineInputBorder(),
                       hintText: 'Describe the issue with this transaction',
                       errorText: showDescriptionError
-                          ? 'Description must be between 20 and 250 characters.'
+                          ? 'Description must more 20 than characters.'
                           : null,
                       counterText: '${store.description.length}/250',
                     ),
