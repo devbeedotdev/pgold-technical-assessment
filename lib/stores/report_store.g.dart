@@ -121,8 +121,8 @@ mixin _$ReportStore on _ReportStore, Store {
   );
 
   @override
-  Future<void> submit() {
-    return _$submitAsyncAction.run(() => super.submit());
+  Future<void> submit(BuildContext context, String transactionId) {
+    return _$submitAsyncAction.run(() => super.submit(context, transactionId));
   }
 
   late final _$_ReportStoreActionController = ActionController(

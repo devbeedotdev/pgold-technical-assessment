@@ -4,6 +4,8 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import '../app/locator.dart';
 import '../core/services/pin_service.dart';
 import '../stores/pin_store.dart';
+import 'app_spacing.dart';
+import 'app_text_styles.dart';
 
 Future<bool> showPinBottomSheet(BuildContext context) {
   return showModalBottomSheet<bool>(
@@ -65,10 +67,10 @@ class _PinBottomSheetState extends State<PinBottomSheet> {
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
-          left: 24,
-          right: 24,
-          top: 16,
-          bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
+          left: AppSpacing.md,
+          right: AppSpacing.md,
+          top: AppSpacing.sm,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + AppSpacing.md,
         ),
         child: Observer(
           builder: (_) {
@@ -79,28 +81,29 @@ class _PinBottomSheetState extends State<PinBottomSheet> {
                   children: [
                     Text(
                       'Enter Transaction PIN',
-                      style: Theme.of(context).textTheme.titleLarge,
+                      style: AppTextStyles.screenTitle(context),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppSpacing.md),
                     _PinDots(filledCount: store.enteredPin.length),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpacing.sm),
                     if (store.errorMessage != null)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                         child: Text(
                           store.errorMessage!,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
+                          style: AppTextStyles.error(context),
                         ),
                       ),
                     if (store.isBlocked)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.md,
+                        ),
                         child: Text(
                           'Too many attempts. Please try again later.',
                           textAlign: TextAlign.center,
+                          style: AppTextStyles.bodySecondary(context),
                         ),
                       )
                     else
@@ -145,7 +148,7 @@ class _PinDots extends StatelessWidget {
         return Container(
           width: 16,
           height: 16,
-          margin: const EdgeInsets.symmetric(horizontal: 8),
+          margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: isFilled
@@ -183,12 +186,12 @@ class _PinKeypad extends StatelessWidget {
     return Column(
       children: rows.map((row) {
         return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs / 2),
           child: Row(
             children: row.map((key) {
               return Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs / 2),
                   child: key.isEmpty
                       ? const SizedBox(height: 56)
                       : _KeypadButton(

@@ -2,8 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/locator.dart';
 import '../../data/models/report_reason.dart';
+import '../../stores/pin_store.dart';
 import '../../stores/report_store.dart';
+import '../../stores/transaction_detail_store.dart';
+import '../../widgets/app_spacing.dart';
+import '../../widgets/app_text_styles.dart';
+import '../../widgets/formatters.dart';
+import '../../widgets/state_views.dart';
 
 class ReportTransactionScreen extends StatefulWidget {
   static const routePath = '/report/:transactionId';
@@ -18,7 +25,8 @@ class ReportTransactionScreen extends StatefulWidget {
   });
 
   @override
-  State<ReportTransactionScreen> createState() => _ReportTransactionScreenState();
+  State<ReportTransactionScreen> createState() =>
+      _ReportTransactionScreenState();
 
   static void go(BuildContext context, String transactionId) {
     context.push('/report/$transactionId');
@@ -26,10 +34,41 @@ class ReportTransactionScreen extends StatefulWidget {
 }
 
 class _ReportTransactionScreenState extends State<ReportTransactionScreen> {
+  ReportStore get store => widget.store;
+
   @override
   void initState() {
     super.initState();
-    widget.store.reset();
+    store.reset();
+  }
+
+  @override
+  void dispose() {
+    store.reset();
+    getIt<PinStore>().clearPin();
+    super.dispose();
+  }
+
+  Future<void> _handleSubmit() async {
+    await store.submit(context, widget.transactionId);
+    if (!mounted || !store.submitSucceeded) {
+      return;
+    }
+
+    await getIt<TransactionDetailStore>().loadTransaction(widget.transactionId);
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Report submitted successfully.'),
+      ),
+    );
+
+    store.reset();
+    getIt<PinStore>().clearPin();
+    context.pop();
   }
 
   @override
@@ -40,72 +79,98 @@ class _ReportTransactionScreenState extends State<ReportTransactionScreen> {
       ),
       body: Observer(
         builder: (_) {
-          final store = widget.store;
           final showDescriptionError =
               store.description.isNotEmpty && !store.isDescriptionValid;
 
-          return ListView(
-            padding: const EdgeInsets.all(16),
+          return Stack(
             children: [
-              Text(
-                'Transaction ID: ${widget.transactionId}',
-                style: Theme.of(context).textTheme.bodyMedium,
+              ListView(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                children: [
+                  Text(
+                    'Transaction ID: ${widget.transactionId}',
+                    style: AppTextStyles.bodySecondary(context),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Reason',
+                    style: AppTextStyles.sectionTitle(context),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  DropdownButtonFormField<ReportReason>(
+                    initialValue: store.selectedReason,
+                    decoration: const InputDecoration(
+                      border: OutlineInputBorder(),
+                    ),
+                    hint: const Text('Select a reason'),
+                    items: ReportReason.values
+                        .map(
+                          (reason) => DropdownMenuItem<ReportReason>(
+                            value: reason,
+                            child: Text(reason.displayName),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: store.isSubmitting
+                        ? null
+                        : (value) {
+                            if (value != null) {
+                              store.setReason(value);
+                            }
+                          },
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Description',
+                    style: AppTextStyles.sectionTitle(context),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  TextField(
+                    enabled: !store.isSubmitting,
+                    maxLines: 5,
+                    maxLength: 250,
+                    onChanged: store.setDescription,
+                    decoration: InputDecoration(
+                      border: const OutlineInputBorder(),
+                      hintText: 'Describe the issue with this transaction',
+                      errorText: showDescriptionError
+                          ? 'Description must be between 20 and 250 characters.'
+                          : null,
+                      counterText: '${store.description.length}/250',
+                    ),
+                  ),
+                  if (store.errorMessage != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      friendlyErrorMessage(store.errorMessage!),
+                      style: AppTextStyles.error(context),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: store.isFormValid && !store.isSubmitting
+                          ? _handleSubmit
+                          : null,
+                      child: const Text('Submit Report'),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              Text(
-                'Reason',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<ReportReason>(
-                initialValue: store.selectedReason,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
+              if (store.isSubmitting)
+                Positioned.fill(
+                  child: AbsorbPointer(
+                    child: ColoredBox(
+                      color: Colors.black.withValues(alpha: 0.25),
+                      child: const LoadingView(),
+                    ),
+                  ),
                 ),
-                hint: const Text('Select a reason'),
-                items: ReportReason.values
-                    .map(
-                      (reason) => DropdownMenuItem<ReportReason>(
-                        value: reason,
-                        child: Text(reason.displayName),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    store.setReason(value);
-                  }
-                },
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Description',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                maxLines: 5,
-                maxLength: 250,
-                onChanged: store.setDescription,
-                decoration: InputDecoration(
-                  border: const OutlineInputBorder(),
-                  hintText: 'Describe the issue with this transaction',
-                  errorText: showDescriptionError
-                      ? 'Description must be between 20 and 250 characters.'
-                      : null,
-                  counterText: '${store.description.length}/250',
-                ),
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: store.isFormValid ? store.submit : null,
-                child: const Text('Submit Report'),
-              ),
             ],
           );
         },
       ),
     );
   }
-
 }

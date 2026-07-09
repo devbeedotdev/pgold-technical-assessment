@@ -3,6 +3,10 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../stores/dashboard_store.dart';
+import '../../widgets/app_spacing.dart';
+import '../../widgets/app_text_styles.dart';
+import '../../widgets/formatters.dart';
+import '../../widgets/state_views.dart';
 import '../../widgets/transaction_card.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -24,34 +28,21 @@ class DashboardScreen extends StatelessWidget {
       body: Observer(
         builder: (_) {
           if (store.isLoading) {
-            return const Center(child: CircularProgressIndicator());
+            return const LoadingView();
           }
 
           if (store.errorMessage != null) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      store.errorMessage!,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: store.loadDashboard,
-                      child: const Text('Retry'),
-                    ),
-                  ],
-                ),
-              ),
+            return ErrorStateView(
+              message: store.errorMessage!,
+              onRetry: store.loadDashboard,
             );
           }
 
           if (store.isEmpty) {
-            return const Center(
-              child: Text('No transactions yet.'),
+            return const EmptyStateView(
+              icon: Icons.receipt_long_outlined,
+              message: 'No transactions yet',
+              subtitle: 'Your recent transactions will appear here.',
             );
           }
 
@@ -61,24 +52,27 @@ class DashboardScreen extends StatelessWidget {
             onRefresh: store.loadDashboard,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
               children: [
                 Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpacing.sm),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         wallet.name,
-                        style: Theme.of(context).textTheme.titleLarge,
+                        style: AppTextStyles.screenTitle(context),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpacing.xs),
                       Text(
-                        '₦${_formatAmount(wallet.walletBalance)}',
-                        style: Theme.of(context).textTheme.headlineMedium,
+                        formatCurrency(wallet.walletBalance),
+                        style: AppTextStyles.amount(context),
                       ),
-                      const SizedBox(height: 8),
-                      Text('KYC Level ${wallet.kycLevel}'),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'KYC Level ${wallet.kycLevel}',
+                        style: AppTextStyles.bodySecondary(context),
+                      ),
                     ],
                   ),
                 ),
@@ -97,19 +91,5 @@ class DashboardScreen extends StatelessWidget {
         },
       ),
     );
-  }
-
-  String _formatAmount(double amount) {
-    final integerPart = amount.toStringAsFixed(0);
-    final buffer = StringBuffer();
-
-    for (var i = 0; i < integerPart.length; i++) {
-      if (i > 0 && (integerPart.length - i) % 3 == 0) {
-        buffer.write(',');
-      }
-      buffer.write(integerPart[i]);
-    }
-
-    return buffer.toString();
   }
 }

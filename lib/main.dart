@@ -18,6 +18,19 @@ class PGoldWalletApp extends StatelessWidget {
     return MaterialApp.router(
       title: 'PGold Wallet',
       debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            disabledBackgroundColor: Colors.grey.shade300,
+            disabledForegroundColor: Colors.grey.shade600,
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            disabledForegroundColor: Colors.grey.shade500,
+          ),
+        ),
+      ),
       routerConfig: router,
     );
   }

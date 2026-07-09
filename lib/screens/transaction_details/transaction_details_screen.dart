@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../stores/transaction_detail_store.dart';
+import '../../widgets/app_spacing.dart';
+import '../../widgets/detail_row.dart';
+import '../../widgets/formatters.dart';
+import '../../widgets/info_banner.dart';
+import '../../widgets/state_views.dart';
+import '../../widgets/status_badge.dart';
 import '../report_transaction/report_transaction_screen.dart';
 
 class TransactionDetailsScreen extends StatefulWidget {
@@ -37,65 +43,54 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
       body: Observer(
         builder: (_) {
           if (widget.store.isLoading) {
-            return const Center(child: CircularProgressIndicator());
+            return const LoadingView();
           }
 
           if (widget.store.errorMessage != null) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      widget.store.errorMessage!,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: () =>
-                          widget.store.loadTransaction(widget.transactionId),
-                      child: const Text('Retry'),
-                    ),
-                  ],
-                ),
-              ),
+            return ErrorStateView(
+              message: widget.store.errorMessage!,
+              onRetry: () =>
+                  widget.store.loadTransaction(widget.transactionId),
             );
           }
 
           final transaction = widget.store.transaction!;
 
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.sm),
             children: [
-              _DetailRow(label: 'Title', value: transaction.title),
-              _DetailRow(label: 'Reference', value: transaction.reference),
-              _DetailRow(
+              DetailRow(label: 'Title', value: transaction.title),
+              DetailRow(label: 'Reference', value: transaction.reference),
+              DetailRow(
                 label: 'Amount',
-                value: '₦${_formatAmount(transaction.amount)}',
+                value: formatCurrency(transaction.amount),
               ),
-              _DetailRow(
+              DetailRow(
                 label: 'Fee',
-                value: '₦${_formatAmount(transaction.fee)}',
+                value: formatCurrency(transaction.fee),
               ),
-              _DetailRow(label: 'Status', value: transaction.status),
-              _DetailRow(label: 'Type', value: transaction.type),
-              _DetailRow(label: 'Direction', value: transaction.direction),
-              _DetailRow(
+              DetailRow(
+                label: 'Status',
+                value: transaction.status,
+                valueWidget: StatusBadge(status: transaction.status),
+              ),
+              DetailRow(label: 'Type', value: transaction.type),
+              DetailRow(label: 'Direction', value: transaction.direction),
+              DetailRow(
                 label: 'Date',
-                value: _formatDate(transaction.date),
+                value: formatDate(transaction.date),
               ),
-              _DetailRow(
+              DetailRow(
                 label: 'Description',
                 value: transaction.description,
               ),
-              _DetailRow(
+              DetailRow(
                 label: 'Report Status',
                 value: transaction.hasActiveReport
                     ? 'Active report'
                     : 'No active report',
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.md),
               if (widget.store.canReport)
                 ElevatedButton(
                   onPressed: () => ReportTransactionScreen.go(
@@ -105,85 +100,12 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                   child: const Text('Report Transaction'),
                 )
               else
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.orange.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    widget.store.reportBlockReason!,
-                    textAlign: TextAlign.center,
-                  ),
+                InfoBanner(
+                  message: widget.store.reportBlockReason!,
                 ),
             ],
           );
         },
-      ),
-    );
-  }
-
-  String _formatAmount(double amount) {
-    final integerPart = amount.toStringAsFixed(0);
-    final buffer = StringBuffer();
-
-    for (var i = 0; i < integerPart.length; i++) {
-      if (i > 0 && (integerPart.length - i) % 3 == 0) {
-        buffer.write(',');
-      }
-      buffer.write(integerPart[i]);
-    }
-
-    return buffer.toString();
-  }
-
-  String _formatDate(DateTime date) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _DetailRow({
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
-        ],
       ),
     );
   }

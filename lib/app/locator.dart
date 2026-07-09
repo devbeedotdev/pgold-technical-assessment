@@ -14,6 +14,6 @@ void setupLocator() {
   getIt.registerLazySingleton(PinService.new);
   getIt.registerLazySingleton(() => DashboardStore(getIt()));
   getIt.registerLazySingleton(() => TransactionDetailStore(getIt()));
-  getIt.registerLazySingleton(ReportStore.new);
+  getIt.registerLazySingleton(() => ReportStore(getIt(), getIt()));
   getIt.registerLazySingleton(PinStore.new);
 }
