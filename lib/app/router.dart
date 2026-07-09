@@ -22,6 +22,7 @@ final router = GoRouter(
       path: ReportTransactionScreen.routePath,
       builder: (context, state) => ReportTransactionScreen(
         transactionId: state.pathParameters['transactionId']!,
+        store: getIt(),
       ),
     ),
   ],
