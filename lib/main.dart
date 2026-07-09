@@ -12,6 +12,8 @@ class PGoldWalletApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
+      title: 'PGold Wallet',
+      debugShowCheckedModeBanner: false,
       routerConfig: router,
     );
   }
