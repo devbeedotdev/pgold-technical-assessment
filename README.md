@@ -18,6 +18,9 @@ flutter run
 
 # Run unit tests
 flutter test
+
+# Build the app 
+flutter build apk
 ```
 
 On first launch the dashboard loads automatically. Sample transactions are already seeded — tap one to see details, or report a `successful` / `pending` transaction that doesn't already have an active report.
