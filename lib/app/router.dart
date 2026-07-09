@@ -1,12 +1,13 @@
 import 'package:go_router/go_router.dart';
 
-import '../screens/dashboard/pgold_screen.dart';
+import '../screens/dashboard/dashboard_screen.dart';
+import 'locator.dart';
 
 final router = GoRouter(
   routes: [
     GoRoute(
-      path: PGoldScreen.routePath,
-      builder: (context, state) => const PGoldScreen(),
+      path: DashboardScreen.routePath,
+      builder: (context, state) => DashboardScreen(store: getIt()),
     ),
   ],
 );
