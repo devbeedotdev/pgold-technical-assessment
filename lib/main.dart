@@ -4,8 +4,9 @@ import 'app/locator.dart';
 import 'app/router.dart';
 import 'stores/dashboard_store.dart';
 
-void main() {
-  setupLocator();
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await setupLocator();
   getIt<DashboardStore>().loadDashboard();
   runApp(const PGoldWalletApp());
 }

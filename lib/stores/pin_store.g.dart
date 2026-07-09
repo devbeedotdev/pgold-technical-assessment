@@ -89,6 +89,16 @@ mixin _$PinStore on _PinStore, Store {
     });
   }
 
+  late final _$initAsyncAction = AsyncAction(
+    '_PinStore.init',
+    context: context,
+  );
+
+  @override
+  Future<void> init(LocalStorageService storage) {
+    return _$initAsyncAction.run(() => super.init(storage));
+  }
+
   late final _$verifyPinAsyncAction = AsyncAction(
     '_PinStore.verifyPin',
     context: context,

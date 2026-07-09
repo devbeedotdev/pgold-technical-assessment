@@ -41,6 +41,22 @@ class Transaction {
     );
   }
 
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'reference': reference,
+      'title': title,
+      'amount': amount,
+      'fee': fee,
+      'type': type,
+      'status': status,
+      'direction': direction,
+      'description': description,
+      'date': date.toIso8601String(),
+      'hasActiveReport': hasActiveReport,
+    };
+  }
+
   Transaction copyWith({
     String? id,
     String? reference,
