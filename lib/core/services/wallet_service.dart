@@ -4,64 +4,98 @@ import '../../data/models/transaction.dart';
 import '../../data/models/user_wallet.dart';
 import 'debug_config.dart';
 import 'exceptions.dart';
+import 'local_storage_service.dart';
 
 class WalletService {
-  final List<Transaction> _transactions = [
-    Transaction(
-      id: 'txn_001',
-      reference: 'PG-20260707-001',
-      title: 'Wallet Funding',
-      amount: 50000,
-      fee: 0,
-      type: 'wallet_funding',
-      status: 'successful',
-      direction: 'credit',
-      description: 'Wallet funded via bank transfer',
-      date: DateTime.parse('2026-07-07T10:30:00Z'),
-      hasActiveReport: false,
-    ),
-    Transaction(
-      id: 'txn_002',
-      reference: 'PG-20260707-002',
-      title: 'Withdrawal',
-      amount: 20000,
-      fee: 100,
-      type: 'withdrawal',
-      status: 'pending',
-      direction: 'debit',
-      description: 'Withdrawal to saved bank account',
-      date: DateTime.parse('2026-07-07T12:10:00Z'),
-      hasActiveReport: false,
-    ),
-    Transaction(
-      id: 'txn_003',
-      reference: 'PG-20260707-003',
-      title: 'Gift Card Trade',
-      amount: 85000,
-      fee: 0,
-      type: 'gift_card_trade',
-      status: 'failed',
-      direction: 'credit',
-      description: 'Gift card trade payout',
-      date: DateTime.parse('2026-07-06T09:15:00Z'),
-      hasActiveReport: false,
-    ),
-    Transaction(
-      id: 'txn_004',
-      reference: 'PG-20260707-004',
-      title: 'Crypto Trade',
-      amount: 120000,
-      fee: 500,
-      type: 'crypto_trade',
-      status: 'successful',
-      direction: 'credit',
-      description: 'Crypto sale payout',
-      date: DateTime.parse('2026-07-05T16:45:00Z'),
-      hasActiveReport: true,
-    ),
-  ];
+  WalletService([LocalStorageService? storage]) : _storage = storage;
 
+  final LocalStorageService? _storage;
+
+  List<Transaction> _transactions = _seedTransactions();
   int _reportCounter = 0;
+
+  static List<Transaction> _seedTransactions() {
+    return [
+      Transaction(
+        id: 'txn_001',
+        reference: 'PG-20260707-001',
+        title: 'Wallet Funding',
+        amount: 50000,
+        fee: 0,
+        type: 'wallet_funding',
+        status: 'successful',
+        direction: 'credit',
+        description: 'Wallet funded via bank transfer',
+        date: DateTime.parse('2026-07-07T10:30:00Z'),
+        hasActiveReport: false,
+      ),
+      Transaction(
+        id: 'txn_002',
+        reference: 'PG-20260707-002',
+        title: 'Withdrawal',
+        amount: 20000,
+        fee: 100,
+        type: 'withdrawal',
+        status: 'pending',
+        direction: 'debit',
+        description: 'Withdrawal to saved bank account',
+        date: DateTime.parse('2026-07-07T12:10:00Z'),
+        hasActiveReport: false,
+      ),
+      Transaction(
+        id: 'txn_003',
+        reference: 'PG-20260707-003',
+        title: 'Gift Card Trade',
+        amount: 85000,
+        fee: 0,
+        type: 'gift_card_trade',
+        status: 'failed',
+        direction: 'credit',
+        description: 'Gift card trade payout',
+        date: DateTime.parse('2026-07-06T09:15:00Z'),
+        hasActiveReport: false,
+      ),
+      Transaction(
+        id: 'txn_004',
+        reference: 'PG-20260707-004',
+        title: 'Crypto Trade',
+        amount: 120000,
+        fee: 500,
+        type: 'crypto_trade',
+        status: 'successful',
+        direction: 'credit',
+        description: 'Crypto sale payout',
+        date: DateTime.parse('2026-07-05T16:45:00Z'),
+        hasActiveReport: true,
+      ),
+    ];
+  }
+
+  Future<void> init() async {
+    final storage = _storage;
+    if (storage == null) {
+      return;
+    }
+
+    final savedTransactions = await storage.loadTransactions();
+    if (savedTransactions != null) {
+      _transactions = savedTransactions;
+      _reportCounter = await storage.loadReportCounter();
+      return;
+    }
+
+    await _persist();
+  }
+
+  Future<void> _persist() async {
+    final storage = _storage;
+    if (storage == null) {
+      return;
+    }
+
+    await storage.saveTransactions(_transactions);
+    await storage.saveReportCounter(_reportCounter);
+  }
 
   Future<UserWallet> fetchDashboard() async {
     if (DebugConfig.forceDashboardError) {
@@ -123,6 +157,8 @@ class WalletService {
     _transactions[index] = transaction.copyWith(hasActiveReport: true);
 
     _reportCounter++;
+    await _persist();
+
     return Report(
       id: 'report_$_reportCounter',
       transactionId: transactionId,

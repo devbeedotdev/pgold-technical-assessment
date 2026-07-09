@@ -1,5 +1,6 @@
 import 'package:mobx/mobx.dart';
 
+import '../core/services/local_storage_service.dart';
 import '../core/services/pin_service.dart';
 
 part 'pin_store.g.dart';
@@ -8,6 +9,8 @@ part 'pin_store.g.dart';
 class PinStore = _PinStore with _$PinStore;
 
 abstract class _PinStore with Store {
+  LocalStorageService? _storage;
+
   @observable
   String enteredPin = '';
 
@@ -22,6 +25,12 @@ abstract class _PinStore with Store {
 
   @computed
   bool get isBlocked => attemptsRemaining <= 0;
+
+  @action
+  Future<void> init(LocalStorageService storage) async {
+    _storage = storage;
+    attemptsRemaining = await storage.loadPinAttemptsRemaining();
+  }
 
   @action
   void addDigit(String digit) {
@@ -59,6 +68,8 @@ abstract class _PinStore with Store {
       }
 
       attemptsRemaining--;
+      await _storage?.savePinAttemptsRemaining(attemptsRemaining);
+
       if (isBlocked) {
         errorMessage = 'Too many attempts. Please try again later.';
       } else {
