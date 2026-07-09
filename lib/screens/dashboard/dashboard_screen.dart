@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../stores/dashboard_store.dart';
 import '../../widgets/transaction_card.dart';
@@ -85,7 +86,9 @@ class DashboardScreen extends StatelessWidget {
                 ...store.transactions.map(
                   (transaction) => TransactionCard(
                     transaction: transaction,
-                    onTap: () {},
+                    onTap: () => context.push(
+                      '/transaction/${transaction.id}',
+                    ),
                   ),
                 ),
               ],
